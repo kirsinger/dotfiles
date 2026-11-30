@@ -78,6 +78,7 @@
       "luarocks"
       "mise"
       "node"
+      "pi-coding-agent"
       "pnpm"
       "tuicr"
       "uv"
