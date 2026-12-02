@@ -3,6 +3,13 @@
 {
   nix.enable = false;
 
+  # Homebrew's OpenSSL has no CA bundle of its own here, and it ignores
+  # NIX_SSL_CERT_FILE. Set in extraInit because environment.variables can't
+  # reference itself without infinite recursion.
+  environment.extraInit = ''
+    export SSL_CERT_FILE="$NIX_SSL_CERT_FILE"
+  '';
+
   nixpkgs.config.allowUnfree = true;
   nixpkgs.hostPlatform = "aarch64-darwin";
 
