@@ -621,7 +621,11 @@ if [ "$STATUS" = IN_PROGRESS ] && [ "$SESSION" != - ]; then
   CMD="claude --resume $SESSION --add-dir $TICKETS"
 else
   SESSION=$(uuidgen | tr '[:upper:]' '[:lower:]')
-  PROMPT="Complete the ticket at $P. Keep to its scope. If the work grows, write a new TO_DO ticket in the same directory instead of expanding this one. Leave its status, pr and session fields alone. When the acceptance criteria are met, commit, push the branch and open a PR."
+  FINISH="commit, push the branch and open a PR."
+  if [ "$REPO" = django ]; then
+    FINISH="stop and summarise what changed. Kai handles git."
+  fi
+  PROMPT="Complete the ticket at $P. Keep to its scope. If the work grows, write a new TO_DO ticket in the same directory instead of expanding this one. Leave its status, pr and session fields alone. When the acceptance criteria are met, $FINISH"
   CMD="claude --session-id $SESSION -n $BRANCH --add-dir $TICKETS '$PROMPT'"
 fi
 
