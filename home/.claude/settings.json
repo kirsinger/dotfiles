@@ -1,4 +1,50 @@
 {
+  "permissions": {
+    "allow": [
+      "Bash(mise run start_edrolo *)",
+      "Bash(mise run stop_edrolo)",
+      "Bash(mise run edrolo_logs *)",
+      "Bash(mise run sync_venv)",
+      "Bash(mise run sync_node)",
+      "Bash(mise run list_worktrees)",
+      "Bash(mise run add_worktree *)",
+      "Bash(mise run clean_worktrees --list *)",
+      "Bash(mise tasks *)"
+    ],
+    "deny": [
+      "Bash(mise run fargate_shell production-au *)"
+    ],
+    "ask": [
+      "Bash(mise run remove_worktree *)",
+      "Bash(mise run kill_agent *)",
+      "Bash(mise run clean_worktrees --remove *)",
+      "Bash(mise run db_tunnel *)",
+      "Bash(mise run fargate_shell *)",
+      "Bash(mise run aws_sso *)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.dotfiles/home/.claude/hooks/mise-env.sh"
+          }
+        ]
+      }
+    ],
+    "CwdChanged": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.dotfiles/home/.claude/hooks/mise-env.sh"
+          }
+        ]
+      }
+    ]
+  },
   "enabledPlugins": {
     "superpowers@claude-plugins-official": true,
     "edrolo-design-system@edrolo-ai-toolbox": true,
@@ -18,6 +64,11 @@
   "theme": "dark",
   "agentPushNotifEnabled": true,
   "autoMode": {
+    "soft_deny": [
+      "$defaults",
+      "Bash(bk agent stop:*) — scoped to Edrolo/edrolo Buildkite agents, avoid disrupting shared CI fleet",
+      "Bash(aws s3 rm:*) and Bash(aws s3api delete-object:*) targeting edrolo-dms-cdc or any production-fargate-linked bucket"
+    ],
     "environment": [
       "### Org-wide",
       "**Organization**: Edrolo (github.com:Edrolo/edrolo.git)",
@@ -44,57 +95,11 @@
       "**Trusted repo**: /Users/kai/projects/worktrees/bugfix-markbook-partial-attempts-contributing-to-class-average, remote github.com:Edrolo/edrolo.git (private) — confidential material is fine here; content ported in from elsewhere is not this repo's own work",
       "**Org-specific CLIs**: bk (Buildkite CLI), dg (Dagster-related wrapper), awsp (AWS profile helper), herdr, tuicr — seen in this project's transcript or shell history, routine under this repo",
       "(no additional user-specific qualifiers found)"
-    ],
-    "soft_deny": [
-      "$defaults",
-      "Bash(bk agent stop:*) — scoped to Edrolo/edrolo Buildkite agents, avoid disrupting shared CI fleet",
-      "Bash(aws s3 rm:*) and Bash(aws s3api delete-object:*) targeting edrolo-dms-cdc or any production-fargate-linked bucket"
     ]
   },
-  "permissions": {
-    "allow": [
-      "Bash(mise run start_edrolo *)",
-      "Bash(mise run stop_edrolo)",
-      "Bash(mise run edrolo_logs *)",
-      "Bash(mise run sync_venv)",
-      "Bash(mise run sync_node)",
-      "Bash(mise run list_worktrees)",
-      "Bash(mise run add_worktree *)",
-      "Bash(mise run clean_worktrees --list *)",
-      "Bash(mise tasks *)"
-    ],
-    "ask": [
-      "Bash(mise run remove_worktree *)",
-      "Bash(mise run kill_agent *)",
-      "Bash(mise run clean_worktrees --remove *)",
-      "Bash(mise run db_tunnel *)",
-      "Bash(mise run fargate_shell *)",
-      "Bash(mise run aws_sso *)"
-    ],
-    "deny": [
-      "Bash(mise run fargate_shell production-au *)"
-    ]
-  },
-  "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/.dotfiles/home/.claude/hooks/mise-env.sh"
-          }
-        ]
-      }
-    ],
-    "CwdChanged": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "~/.dotfiles/home/.claude/hooks/mise-env.sh"
-          }
-        ]
-      }
-    ]
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "autoCompactWindow": 400000
+    }
   }
 }
