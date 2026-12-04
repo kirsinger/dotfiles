@@ -13,18 +13,21 @@
     nix-homebrew.url = "github:zhaofengli/nix-homebrew";
   };
 
-  outputs = inputs@{ self, nix-darwin, nix-homebrew, home-manager, nixpkgs }: {
-    darwinConfigurations."mac" = nix-darwin.lib.darwinSystem {
-      modules = [
-        ./configuration.nix
-        nix-homebrew.darwinModules.nix-homebrew
-        home-manager.darwinModules.home-manager
-        {
-          home-manager.useGlobalPkgs = true;
-          home-manager.useUserPackages = true;
-          home-manager.users.kai = import ./home.nix;
-        }
-      ];
+  outputs = inputs@{ self, nix-darwin, nix-homebrew, home-manager, nixpkgs }:
+    let
+      user = "kai";
+    in {
+      darwinConfigurations."mac" = nix-darwin.lib.darwinSystem {
+        modules = [
+          ./configuration.nix
+          nix-homebrew.darwinModules.nix-homebrew
+          home-manager.darwinModules.home-manager
+          {
+            home-manager.useGlobalPkgs = true;
+            home-manager.useUserPackages = true;
+            home-manager.users.kai = import ./home.nix;
+          }
+        ];
+      };
     };
-  };
 }

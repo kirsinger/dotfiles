@@ -45,7 +45,7 @@
       { app = "/Applications/Obsidian.app"; }
       { app = "/Applications/Figma.app"; }
       { app = "/Applications/Slack.app"; }
-      { app = "/Applications/Spotifast.app"; }
+      { app = "/Applications/Steam.app"; }
       { app = "/Applications/Utilities"; }
     ];
     dock.persistent-others = [];
@@ -96,12 +96,14 @@
     casks = [
       "claude-code"
       "coderabbit"
-      "crmne/tap/spotifast"
       "docker-desktop"
       "figma"
+      "google-chrome"
       "karabiner-elements"
       "obsidian"
+      "orion"
       "slack"
+      "steam"
       "wezterm"
     ];
   };
