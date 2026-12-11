@@ -28,6 +28,7 @@ in
 
   home.sessionPath = [
     "$HOME/.local/share/mise/shims" 
+    "${dotfiles}/bin"
   ];
 
   programs.git = {
@@ -72,6 +73,7 @@ in
       # Start Claude without the project's mise env: it carries secrets, and an
       # ANTHROPIC_API_KEY switches Claude to API billing. A SessionStart hook
       # (home/.claude/hooks/mise-env.sh) re-applies the env without them.
+      # bin/agent-claude does the same for agents started by mise tasks.
       claude() { ( mise deactivate; command claude "$@" ) }
     '';
     shellAliases = {
@@ -113,8 +115,14 @@ in
     config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/projects/knowledge/tickets";
   home.file.".claude/CLAUDE.md".source =
     config.lib.file.mkOutOfStoreSymlink "${dotfiles}/AGENTS.md";
+  home.file.".pi/agent/AGENTS.md".source =
+    config.lib.file.mkOutOfStoreSymlink "${dotfiles}/AGENTS.md";
   home.file.".claude/skills/dev-env".source =
-    config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.claude/skills/dev-env";
+    config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/agents/skills/dev-env";
   home.file.".claude/skills/tidy".source =
-    config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/.claude/skills/tidy";
+    config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/agents/skills/tidy";
+  home.file.".pi/agent/skills/dev-env".source =
+    config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/agents/skills/dev-env";
+  home.file.".pi/agent/skills/tidy".source =
+    config.lib.file.mkOutOfStoreSymlink "${dotfiles}/home/agents/skills/tidy";
 }

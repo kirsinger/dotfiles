@@ -4,7 +4,7 @@ Configuration for this machine, applied with nix-darwin and home-manager (`./reb
 
 ## Ticket workflow
 
-Agent work starts from a ticket. A ticket is a markdown file describing one piece of work, which becomes one branch, one worktree, one Claude Code session and one PR.
+Agent work starts from a ticket. A ticket is a markdown file describing one piece of work, which becomes one branch, one worktree, one agent session and one PR.
 
 ### Layout
 
@@ -28,6 +28,7 @@ priority: 2
 jira: LLSB-1234
 pr:
 session:
+agent:
 ---
 ## Context
 ## Scope
@@ -41,21 +42,38 @@ session:
 | `priority` | `1` blocking, `2` required, `3` nice to have | planner |
 | `jira` | Jira key, optional | planner |
 | `pr` | PR URL | `ticket_sync` |
-| `session` | Claude Code session UUID | `work_ticket` |
+| `session` | agent session ID | `work_ticket` |
+| `agent` | agent that owns the session, e.g. `claude` or `pi` | `work_ticket` |
 
 The frontmatter is parsed with awk, so every field must be a single `key: value` line with no comments.
 
 The branch, worktree and herdr workspace share one name. If the ticket has a Jira key, the name is the lowercase key plus the slug (`llsb-1234-fix-sort`). Otherwise it is the filename (`0007-fix-sort`).
 
+### Agents
+
+`plan` and `work_ticket` start agents through adapters in `bin/`, which `home.nix` adds to `PATH`. An adapter is a script named `agent-<name>` that prints the shell command for one step:
+
+```
+agent-<name> start <session-id> <name> <prompt> [add-dir]
+agent-<name> resume <session-id> [add-dir]
+agent-<name> interactive <name>
+```
+
+The printed command unsets every variable that `bin/secret-names` lists (the names defined in `~/projects/shared/*.secrets.env`), so agents never see secrets. `agent-claude` also runs `mise deactivate` first so `ANTHROPIC_API_KEY` never reaches Claude, and passes the tickets directory with `--add-dir`. `agent-pi` ignores `add-dir`.
+
+`AGENT` in `global.mise.toml` sets the default agent (`claude`). `--agent <name>` on `plan` or `work_ticket` overrides it. `work_ticket` records the agent in the ticket's `agent` field, and resuming always uses the recorded agent. Tickets with a session but no `agent` field resume with `claude`.
+
+`AGENTS.md` is linked to `~/.claude/CLAUDE.md` and `~/.pi/agent/AGENTS.md`. The skills in `home/agents/skills/` are linked into `~/.claude/skills/` and `~/.pi/agent/skills/`.
+
 ### Weekly loop
 
-1. **Plan.** `mise run plan` opens (or reuses) the `knowledge` herdr workspace running a Claude session named `planning`. Write tickets with it. `knowledge/AGENTS.md` tells it where tickets go and what they contain.
+1. **Plan.** `mise run plan` opens (or reuses) the `knowledge` herdr workspace running an agent session named `planning`. `--agent pi` starts pi instead of the default. Write tickets with it. `knowledge/AGENTS.md` tells it where tickets go and what they contain.
 2. **Review.** `mise run tickets` lists open tickets by status and priority. `--repo X` filters by repo and `--all` includes DONE tickets.
-3. **Start work.** `mise run work_ticket` picks the next ticket: the highest priority `TO_DO`, lowest number first. You can name one instead: `work_ticket dotfiles/0007`, `work_ticket 0007 --repo dotfiles` or a file path. Each run:
+3. **Start work.** `mise run work_ticket` picks the next ticket: the highest priority `TO_DO`, lowest number first. You can name one instead: `work_ticket dotfiles/0007`, `work_ticket 0007 --repo dotfiles` or a file path. `--agent pi` picks the agent. Each run:
    - creates the worktree in the ticket's repo,
    - opens a herdr workspace in the background (`--attach` switches to it),
-   - starts `claude --session-id <uuid>` with a prompt pointing at the ticket,
-   - sets the ticket to `IN_PROGRESS` and records the session ID.
+   - starts the agent with a new session ID and a prompt pointing at the ticket,
+   - sets the ticket to `IN_PROGRESS` and records the session ID and agent.
 
    Run it several times to start several agents. It works from any directory.
 4. **Follow up.** The agent stays within the ticket and writes a new `TO_DO` ticket when the work grows. It opens a PR when the acceptance criteria are met. Run `mise run ticket_sync` to record PR links and mark tickets with merged PRs `DONE`.
@@ -63,7 +81,7 @@ The branch, worktree and herdr workspace share one name. If the ticket has a Jir
 
 ### Resuming
 
-If a ticket is `IN_PROGRESS` and its workspace has been closed, `mise run work_ticket <ticket>` reopens the workspace and resumes the recorded session with `claude --resume`. If the workspace still exists, the task leaves it alone. Switch to it with `mise run dev <branch>`.
+If a ticket is `IN_PROGRESS` and its workspace has been closed, `mise run work_ticket <ticket>` reopens the workspace and resumes the recorded session with the recorded agent. If the workspace still exists, the task leaves it alone. Switch to it with `mise run dev <branch>`.
 
 ### Tasks
 
