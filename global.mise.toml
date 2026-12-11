@@ -11,7 +11,6 @@ EDITOR='nvim'
 # own mise.toml that these tasks read:
 #   - WORKTREE_HOME : worktrees dir relative to ~/projects (default: "worktrees/<project>")
 #   - a `worktree_setup` task : per-worktree wiring (symlinks etc.), called after creation
-# (edrolo declares both in ~/projects/shared/edrolo.mise.toml.)
 
 #
 # Worktrees
@@ -50,7 +49,7 @@ else
   $GIT worktree add "$WORKTREE_PATH" -b "$BRANCH"
 fi
 
-# Run the project's worktree-setup hook if it defines one (edrolo: symlinks + per-checkout config).
+# Run the project's worktree-setup hook if it defines one.
 if mise -C "$ROOT" task info worktree_setup >/dev/null 2>&1; then
   mise -C "$ROOT" run worktree_setup "$WORKTREE_PATH"
 fi
@@ -701,118 +700,4 @@ for _ in $(seq 1 50); do
 done
 echo "Error: herdr server for session '$SESSION' did not start." >&2
 exit 1
-"""
-
-#
-# App
-#
-
-# The Edrolo app stack runs in its own herdr session (edrolo-app), one tab per service.
-# Services bind fixed ports, so only one checkout's stack runs at a time.
-
-[tasks.start_edrolo]
-description = "Start the Edrolo app stack for a worktree in the edrolo-app herdr session"
-usage = '''
-arg "[worktree]" help="Worktree to run (defaults to the main checkout)"
-complete "worktree" run="R=$HOME/projects/edrolo; (git -C \"$R\" branch --format='%(refname:short)'; git -C \"$R\" worktree list --porcelain 2>/dev/null | sed -n 's|^worktree ||p' | tail -n +2 | xargs -n1 basename) | sort -u"
-'''
-run = """
-set -eu
-SESSION=edrolo-app
-ROOT="$MISE_CONFIG_ROOT/edrolo"
-WT_HOME=$(sed -n 's/^[[:space:]]*WORKTREE_HOME[[:space:]]*=[[:space:]]*//p' "$ROOT/mise.toml" 2>/dev/null | head -1 | tr -d '\\" ')
-WORKTREES_DIR="$MISE_CONFIG_ROOT/${WT_HOME:-worktrees/edrolo}"
-
-WORKTREE="{{ usage.worktree }}"
-if [ -z "$WORKTREE" ]; then
-  WORKTREE_PATH="$ROOT"
-  LABEL=edrolo
-else
-  LABEL=$(echo "$WORKTREE" | tr '/' '-')
-  WORKTREE_PATH="$WORKTREES_DIR/$LABEL"
-  if [ ! -d "$WORKTREE_PATH" ]; then
-    ( cd "$ROOT" && mise run add_worktree "$WORKTREE" )
-  fi
-fi
-if [ ! -d "$WORKTREE_PATH/tod_project" ]; then
-  echo "Error: not an Edrolo checkout (no tod_project under '$WORKTREE_PATH')." >&2
-  exit 1
-fi
-
-mise run herdr_server "$SESSION"
-H="herdr --session $SESSION"
-OLD=$($H workspace list | jq -r '.result.workspaces[].workspace_id')
-
-# label|cwd|command. The first service takes the workspace's initial tab.
-SERVICES="docker|$HOME|lazydocker
-django|$WORKTREE_PATH/tod_project|mise exec -- ./manage.py runserver
-vite|$WORKTREE_PATH/tod_project/frontend|pnpm dev:no-gen
-react|$WORKTREE_PATH/tod_project/tod_django/react|yarn install && yarn run dev"
-
-WS=
-while IFS='|' read -r label cwd cmd; do
-  if [ -z "$WS" ]; then
-    CREATE=$($H workspace create --cwd "$cwd" --label "$LABEL" --no-focus)
-    WS=$(echo "$CREATE" | jq -r '.result.workspace.workspace_id')
-    $H tab rename "$(echo "$CREATE" | jq -r '.result.tab.tab_id')" "$label" >/dev/null
-    PANE=$(echo "$CREATE" | jq -r '.result.root_pane.pane_id')
-  else
-    PANE=$($H tab create --workspace "$WS" --cwd "$cwd" --label "$label" --no-focus \\
-      | jq -r '.result.root_pane.pane_id')
-  fi
-  $H pane run "$PANE" "$cmd"
-  echo "started $label ($LABEL)"
-done <<EOF
-$SERVICES
-EOF
-
-# Close the previous stack only after the new workspace exists, so the session never
-# drops to zero workspaces.
-for w in $OLD; do $H workspace close "$w" >/dev/null 2>&1 || true; done
-$H workspace focus "$WS" >/dev/null
-
-if [ -z "${HERDR_ENV:-}" ] && [ -t 0 ]; then
-  herdr session attach "$SESSION"
-else
-  echo "Attach with: herdr session attach $SESSION"
-fi
-"""
-
-[tasks.stop_edrolo]
-description = "Stop the Edrolo app stack (the edrolo-app herdr session)"
-run = """
-set -eu
-if herdr session list | awk '$1 == "edrolo-app" && $2 == "running" { found = 1 } END { exit !found }'; then
-  herdr session stop edrolo-app
-else
-  echo "edrolo-app is not running."
-fi
-"""
-
-[tasks.edrolo_logs]
-description = "Print recent output of an Edrolo app service running in the edrolo-app herdr session"
-usage = '''
-arg "<service>" help="Service tab to read" {
-  choices "docker" "django" "vite" "react"
-}
-flag "--lines <lines>" default="80" help="Number of lines to print"
-'''
-run = """
-set -eu
-H="herdr --session edrolo-app"
-if ! $H status server 2>/dev/null | grep -q 'status: running'; then
-  echo "edrolo-app is not running; start it with: mise run start_edrolo [worktree]" >&2
-  exit 1
-fi
-TAB=$($H tab list | jq -r --arg l "{{ usage.service }}" \\
-  'first(.result.tabs[] | select(.label == $l) | .tab_id) // empty')
-PANE=$($H pane list | jq -r --arg t "$TAB" \\
-  'first(.result.panes[] | select(.tab_id == $t) | .pane_id) // empty')
-if [ -z "$PANE" ]; then
-  echo "No {{ usage.service }} tab in edrolo-app." >&2
-  exit 1
-fi
-CWD=$($H pane list | jq -r --arg p "$PANE" '.result.panes[] | select(.pane_id == $p) | .cwd')
-echo "== {{ usage.service }} ($CWD)"
-$H pane read "$PANE" --source recent --lines "{{ usage.lines }}"
 """

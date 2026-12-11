@@ -6,7 +6,7 @@ Global guidelines for working on repositories in this directory:
   - Don't refer to any delivery or planning, task items, codenames, etc. Keep the comments relative to the domain.
 
 Workflow:
-- ONLY complete work that is documented in `tickets/{repo_name}` where `{repo_name}` is the name of the repository being modified (eg: `tickets/edrolo/0001_fix_foo.md`).
+- ONLY complete work that is documented in `tickets/{repo_name}` where `{repo_name}` is the name of the repository being modified (eg: `tickets/dotfiles/0001_fix_foo.md`).
 - If the scope of a ticket expands, er towards writing a new ticket rather than expanding the scope.
 
 Django (working directory is `~/projects/django` or under `~/projects/worktrees/django/`):
