@@ -18,14 +18,6 @@
     home = "/Users/kai";
   };
 
-  # pyzbar (used by the edrolo project) locates libzbar via
-  # ctypes.util.find_library("zbar"), which searches /usr/local/lib but NOT
-  # Homebrew's /opt/homebrew/lib on Apple Silicon.
-  system.activationScripts.postActivation.text = ''
-    mkdir -p /usr/local/lib
-    ln -sf /opt/homebrew/lib/libzbar.dylib /usr/local/lib/libzbar.dylib
-  '';
-
   system.stateVersion = 6;
   system.defaults = {
     NSGlobalDomain = {

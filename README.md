@@ -12,7 +12,7 @@ Agent work starts from a ticket. A ticket is a markdown file describing one piec
 ~/projects/
   knowledge/            planning repo, home of the planning session
     AGENTS.md           ticket format and authoring rules for the planner
-    tickets/<repo>/     tickets, e.g. tickets/edrolo/0007_fix_sort.md
+    tickets/<repo>/     tickets, e.g. tickets/dotfiles/0007_fix_sort.md
   tickets -> knowledge/tickets
   <repo>/               project checkouts
   worktrees/            one worktree per ticket branch
@@ -51,7 +51,7 @@ The branch, worktree and herdr workspace share one name. If the ticket has a Jir
 
 1. **Plan.** `mise run plan` opens (or reuses) the `knowledge` herdr workspace running a Claude session named `planning`. Write tickets with it. `knowledge/AGENTS.md` tells it where tickets go and what they contain.
 2. **Review.** `mise run tickets` lists open tickets by status and priority. `--repo X` filters by repo and `--all` includes DONE tickets.
-3. **Start work.** `mise run work_ticket` picks the next ticket: the highest priority `TO_DO`, lowest number first. You can name one instead: `work_ticket edrolo/0007`, `work_ticket 0007 --repo edrolo` or a file path. Each run:
+3. **Start work.** `mise run work_ticket` picks the next ticket: the highest priority `TO_DO`, lowest number first. You can name one instead: `work_ticket dotfiles/0007`, `work_ticket 0007 --repo dotfiles` or a file path. Each run:
    - creates the worktree in the ticket's repo,
    - opens a herdr workspace in the background (`--attach` switches to it),
    - starts `claude --session-id <uuid>` with a prompt pointing at the ticket,
