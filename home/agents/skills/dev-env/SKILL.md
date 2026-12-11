@@ -7,7 +7,7 @@ description: How to work with Kai's local dev environment through mise tasks —
 
 Tasks are defined in `~/projects/mise.toml` (all projects) and in each project's own `mise.toml`. Run them with `mise run <task>` from inside the project. `mise tasks ls` lists what applies to the current directory.
 
-Each checkout has its own `.venv`, and a SessionStart hook applies the checkout's mise env to your Bash commands. Secrets (API keys) are deliberately absent from your env. Tasks and `mise exec -- <cmd>` still receive them, so don't try to read or export them.
+Each checkout has its own `.venv`. Under Claude Code, a SessionStart hook applies the checkout's mise env to your Bash commands. Secrets (API keys) are deliberately absent from your env. Tasks and `mise exec -- <cmd>` still receive them, so don't try to read or export them.
 
 ## Worktrees
 

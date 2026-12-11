@@ -21,7 +21,7 @@ esac
 # hook-env diffs against the inherited __MISE_DIFF, so it also undoes the launching
 # shell's project env (venv, PATH) when that was a different checkout.
 ENV=$(cd "$DIR" && mise hook-env -s bash -f 2>/dev/null) || exit 0
-NAMES=$("$(dirname "$0")/../bin/secret-names") || exit 0
+NAMES=$("$(dirname "$0")/../../../bin/secret-names") || exit 0
 # __MISE_DIFF/__MISE_SESSION encode the full env, secrets included.
 SECRETS="$NAMES __MISE_DIFF __MISE_SESSION"
 {

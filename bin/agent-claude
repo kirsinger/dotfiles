@@ -1,0 +1,36 @@
+#!/bin/sh
+# Prints the shell command that runs Claude Code for one step of the ticket workflow. The
+# command is typed into a herdr pane, so every argument is quoted.
+#   start <session-id> <name> <prompt> [add-dir]
+#   resume <session-id> [add-dir]
+#   interactive <name>
+set -eu
+q() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
+usage() { sed -n 's/^#   /usage: agent-claude /p' "$0" >&2; exit 2; }
+
+ENV="env"
+for name in $("$(dirname "$0")/secret-names"); do
+  ENV="$ENV -u $name"
+done
+
+[ $# -ge 1 ] || usage
+CMD=$1
+shift
+case "$CMD" in
+  start)
+    [ $# -ge 3 ] || usage
+    ARGS="--session-id $(q "$1") -n $(q "$2")${4:+ --add-dir $(q "$4")} $(q "$3")"
+    ;;
+  resume)
+    [ $# -ge 1 ] || usage
+    ARGS="--resume $(q "$1")${2:+ --add-dir $(q "$2")}"
+    ;;
+  interactive)
+    [ $# -ge 1 ] || usage
+    ARGS="-n $(q "$1")"
+    ;;
+  *) usage ;;
+esac
+# mise deactivate drops the project env, which can carry ANTHROPIC_API_KEY and would switch
+# Claude to API billing. The SessionStart hook re-applies the env without secrets.
+echo "( mise deactivate; exec $ENV claude $ARGS )"

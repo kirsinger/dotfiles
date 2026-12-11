@@ -1,0 +1,36 @@
+#!/bin/sh
+# Prints the shell command that runs pi for one step of the ticket workflow. The command is
+# typed into a herdr pane, so every argument is quoted.
+#   start <session-id> <name> <prompt> [add-dir]
+#   resume <session-id> [add-dir]
+#   interactive <name>
+# pi has no --add-dir, so add-dir is ignored. pi finds a session by ID within the current
+# directory, so resume must run in the directory the session started in.
+set -eu
+q() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
+usage() { sed -n 's/^#   /usage: agent-pi /p' "$0" >&2; exit 2; }
+
+ENV="env"
+for name in $("$(dirname "$0")/secret-names"); do
+  ENV="$ENV -u $name"
+done
+
+[ $# -ge 1 ] || usage
+CMD=$1
+shift
+case "$CMD" in
+  start)
+    [ $# -ge 3 ] || usage
+    ARGS="--session-id $(q "$1") --name $(q "$2") -- $(q "$3")"
+    ;;
+  resume)
+    [ $# -ge 1 ] || usage
+    ARGS="--session-id $(q "$1")"
+    ;;
+  interactive)
+    [ $# -ge 1 ] || usage
+    ARGS="--name $(q "$1")"
+    ;;
+  *) usage ;;
+esac
+echo "$ENV pi $ARGS"
